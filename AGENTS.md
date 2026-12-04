@@ -56,10 +56,10 @@ Add tests for every behaviour change. Mock the API through `FakeNetatmo` (HTTP l
 
 - **Map Netatmo errors by `error.code`, never by HTTP status alone.** Codes 2, 3, -1 and 30 (or a 401 without a code) are auth errors and start reauth. Everything else is a normal error. Netatmo returns code 2 with HTTP 403 although its docs say 401, and code 26 with both 403 and 429.
 - **Backoff:** after a normal error, the next poll waits 2× the interval, or the `Retry-After` value if it is longer (that value is capped at 1 hour). Repeated errors keep the same delay; it doesn't escalate. Don't add exponential backoff: this behaviour is proven in production.
-- **Rate budget:** Netatmo allows a single-user app 500 calls per hour, possibly shared with other apps on the same account.
-  - `/homestatus` is polled once per home per interval, with the interval at least 10 s per home.
+- **Rate budget:** Netatmo allows a single-user app 100 calls per hour from 1 March 2027 (500 before), possibly shared with other apps on the same account.
+  - `/homestatus` is polled once per home per interval, with the interval at least 45 s per home (default and minimum 45 s). At 45 s: 80 + 6 `/getstationsdata` + at most 1 `/homesdata` = 87 calls per hour.
   - `/getstationsdata` runs every 10 minutes.
-  - A guard delays polls when the client made more than 400 calls in the last hour.
+  - A guard delays polls when the client made more than 90 calls in the last hour.
   - Never add calls to the polling loop without recalculating this budget.
 - **Grace period:** on errors the coordinator keeps the last data until the grace period expires, then raises `UpdateFailed`. Auth errors bypass it.
 - **Entity names follow the built-in integration** (same device names, translation keys and enabled defaults). Entity IDs must match core so that users keep their history. Don't rename translation keys or device names.

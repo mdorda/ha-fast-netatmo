@@ -132,7 +132,11 @@ class OptionsFlowHandler(OptionsFlowWithReload):
             {
                 probatio.Required(
                     CONF_SCAN_INTERVAL,
-                    default=options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
+                    # Older versions allowed shorter intervals; offer one that is valid.
+                    default=max(
+                        int(options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)),
+                        MIN_SCAN_INTERVAL,
+                    ),
                 ): NumberSelector(
                     NumberSelectorConfig(
                         min=MIN_SCAN_INTERVAL,

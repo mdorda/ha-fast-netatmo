@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The default and the shortest polling interval are now 45 s (before 30 s and 10 s). Netatmo lowers its API limit from 500 to 100 calls per hour on 1 March 2027; at 45 s the integration makes at most 87 calls per hour for one home. An interval below 45 s saved by an older version is raised to 45 s automatically, and the options dialog offers 45 s. With several homes, the interval is at least 45 s per home (before 10 s).
+- The integration's own guard pushes the next poll back when it made more than 90 calls in the last hour (before 400).
+
 ## [1.0.2] - 2026-11-02
 
 ### Fixed

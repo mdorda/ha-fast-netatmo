@@ -3,7 +3,7 @@
 [![Marketplace](https://img.shields.io/badge/Marketplace%20%2F%20HACS-Custom-41BDF5.svg)](https://www.home-assistant.io/integrations/marketplace/)
 [![Validate](https://github.com/mdorda/ha-fast-netatmo/actions/workflows/validate.yml/badge.svg)](https://github.com/mdorda/ha-fast-netatmo/actions/workflows/validate.yml)
 
-A Home Assistant integration for the **Netatmo Smart Weather Station**. It shows the main (indoor) station's values with a delay of **about 30 seconds**, configurable down to 10 seconds. The built-in Netatmo integration shows values that can be 10 to 20 minutes old.
+A Home Assistant integration for the **Netatmo Smart Weather Station**. It shows the main (indoor) station's values with a delay of **at most about 45 seconds**. The built-in Netatmo integration shows values that can be 10 to 20 minutes old.
 
 - **Weather station only.** It runs next to the built-in [Netatmo integration](https://www.home-assistant.io/integrations/netatmo/). Thermostats, cameras, Home Coach and everything else stay in the built-in integration.
 - **Uses the right endpoint.** It reads `/homestatus`, which returns near real-time values from the devices. The built-in integration reads `/getstationsdata`, which Netatmo refreshes only every 10 minutes.
@@ -15,8 +15,8 @@ Netatmo's modules send data at different rates. We measured a station (main stat
 
 | Module | How often the module sends data | Built-in integration | This integration (default settings) |
 |---|---|---|---|
-| Main station (indoor): temperature, humidity, CO₂, noise, pressure | every ~4 s. CO₂ itself changes only every 10–40 s. | up to 10 minutes old, plus its polling interval | at most ~30 s old |
-| Outdoor module | every ~10 minutes | up to 10 minutes after the module sent it, plus its polling interval | within ~30 s after the module sent it |
+| Main station (indoor): temperature, humidity, CO₂, noise, pressure | every ~4 s. CO₂ itself changes only every 10–40 s. | up to 10 minutes old, plus its polling interval | at most ~45 s old |
+| Outdoor module | every ~10 minutes | up to 10 minutes after the module sent it, plus its polling interval | within ~45 s after the module sent it |
 | Wind gauge, rain gauge, additional indoor module | not measured, see [Known limitations](#known-limitations) | | within one polling interval after the module sent it |
 
 So the big gain is for the **main station**, for example for CO₂-controlled ventilation. Radio modules such as the outdoor module only send a new value every few minutes; this integration shows it sooner, but it can't make the module measure more often.
@@ -49,12 +49,23 @@ The station's HomeKit support doesn't help either. We logged a station connected
 
 ## Netatmo API limits
 
-Netatmo limits API calls ([developer guidelines](https://dev.netatmo.com/guideline)). An app with a single user, such as your own Netatmo app, gets the per-user limit: **500 requests per hour** and 50 requests per 10 seconds. Netatmo [confirmed this in 2025](https://helpcenter.netatmo.com/hc/en-us/community/posts/28272276247058).
+Netatmo limits API calls ([developer guidelines](https://dev.netatmo.com/guideline)). An app with a single user, such as your own Netatmo app, gets the per-user limit. Until February 2027 it is **500 requests per hour** and 50 requests per 10 seconds; Netatmo [confirmed this in 2025](https://helpcenter.netatmo.com/hc/en-us/community/posts/28272276247058). Netatmo has announced to developers that **from 1 March 2027 the limit drops to 100 requests per hour**, across all API endpoints.
 
-With the default interval of 30 seconds, this integration makes about 120 `/homestatus` calls per hour for one home, plus 6 `/getstationsdata` calls per hour for trends and battery, and at most one `/homesdata` call per hour while the live data shows a different set of modules. At the minimum interval of 10 seconds it makes about 366 calls per hour. With several homes, the interval is stretched automatically (at least 10 seconds per home).
+That is why the shortest polling interval is **45 seconds**. At 45 s this integration makes, for one home:
+
+| Endpoint | What for | Calls per hour |
+|---|---|---|
+| `/homestatus` | live values | 80 |
+| `/getstationsdata` | trends and battery, every 10 minutes | 6 |
+| `/homesdata` | only while the live data shows a different set of modules, at most once an hour | 0–1 |
+| **Total** | | **at most 87** |
+
+That leaves about 13 calls per hour of the new limit as a reserve, for example for restarts of Home Assistant, which load the module list and the station data again. A shorter interval would leave no reserve: 40 s already means 97 calls per hour. With several homes, the interval is stretched automatically to at least 45 seconds per home, so the total stays the same. If the integration itself makes more than 90 calls in an hour, it pushes the next poll back by a minute.
+
+**If you set a shorter interval in an older version**, you don't need to do anything: the integration polls every 45 seconds anyway. The options dialog then offers 45 s; saving it stores the new value.
 
 > [!IMPORTANT]
-> Netatmo doesn't say whether the 500 requests per hour are counted per app or per account. **They may be shared with other integrations and apps that use the same Netatmo account**, for example the built-in Netatmo integration for your thermostat. If you use them and lower the interval, keep an eye on the total.
+> Netatmo doesn't say whether the limit is counted per app or per account. **It may be shared with other integrations and apps that use the same Netatmo account**, for example the built-in Netatmo integration for your thermostat. In that case 45 s leaves them very little: set a longer interval (for example 90 s, which uses about 47 calls per hour) and keep an eye on errors "User usage reached" (code 26).
 
 ## Requirements
 
@@ -120,7 +131,7 @@ Open **Settings → Devices & services → Netatmo (fast weather) → Configure*
 
 | Option | Default | Range | What it does |
 |---|---|---|---|
-| Polling interval | 30 s | 10–600 s | How often live values are read. The main station sends data every few seconds, but CO₂ changes only every 10–40 s, so going below 30 s brings little. Lower values use more of the [API limit](#netatmo-api-limits). With several homes, the interval is at least 10 s per home. |
+| Polling interval | 45 s | 45–600 s | How often live values are read. 45 s is the shortest interval that stays within Netatmo's [API limit](#netatmo-api-limits) of 100 calls per hour, valid from March 2027. Raise it if other apps use the same Netatmo account. With several homes, the interval is at least 45 s per home. A shorter interval saved by an older version is raised to 45 s. |
 | Grace period | 5 min | 0–60 min | How long sensors keep their last value when Netatmo doesn't respond, or answers with an error for the module instead of its data (this happens when Netatmo is overloaded). After that, they become unavailable, so a stale value is never shown for long. 0 makes them unavailable at the first failed call. |
 | Reload on module changes | on | on/off | When live data shows a module that was added to or removed from your station, the integration checks the module list with Netatmo (at most once an hour) and, if confirmed, reloads itself, so new modules get their sensors. Turn it off to reload by hand; a change is then only logged. |
 

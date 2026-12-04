@@ -211,25 +211,25 @@ async def test_options_flow(hass: HomeAssistant, config_entry: MockConfigEntry) 
     schema = result["data_schema"].schema
     defaults = {str(k): k.default() for k in schema}
     assert defaults == {
-        CONF_SCAN_INTERVAL: 30,
+        CONF_SCAN_INTERVAL: 45,
         CONF_GRACE_PERIOD: 5,
         CONF_AUTO_RELOAD: True,
     }
 
     result = await hass.config_entries.options.async_configure(
         result["flow_id"],
-        {CONF_SCAN_INTERVAL: 15.0, CONF_GRACE_PERIOD: 0.0, CONF_AUTO_RELOAD: False},
+        {CONF_SCAN_INTERVAL: 50.0, CONF_GRACE_PERIOD: 0.0, CONF_AUTO_RELOAD: False},
     )
     await hass.async_block_till_done()
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert config_entry.options == {
-        CONF_SCAN_INTERVAL: 15,
+        CONF_SCAN_INTERVAL: 50,
         CONF_GRACE_PERIOD: 0,
         CONF_AUTO_RELOAD: False,
     }
     coordinator = config_entry.runtime_data
-    assert coordinator.update_interval.total_seconds() == 15
+    assert coordinator.update_interval.total_seconds() == 50
     assert coordinator.grace_period == 0
     assert coordinator.auto_reload is False
 
@@ -238,7 +238,7 @@ async def test_options_flow(hass: HomeAssistant, config_entry: MockConfigEntry) 
 @pytest.mark.parametrize(
     ("field", "value"),
     [
-        (CONF_SCAN_INTERVAL, 9),
+        (CONF_SCAN_INTERVAL, 44),
         (CONF_SCAN_INTERVAL, 601),
         (CONF_GRACE_PERIOD, 61),
         (CONF_GRACE_PERIOD, -1),
@@ -255,7 +255,21 @@ async def test_options_ranges(
     assert await hass.config_entries.async_setup(config_entry.entry_id)
     await hass.async_block_till_done()
     result = await hass.config_entries.options.async_init(config_entry.entry_id)
-    user_input = {CONF_SCAN_INTERVAL: 30, CONF_GRACE_PERIOD: 5, CONF_AUTO_RELOAD: True}
+    user_input = {CONF_SCAN_INTERVAL: 45, CONF_GRACE_PERIOD: 5, CONF_AUTO_RELOAD: True}
     user_input[field] = value
     with pytest.raises(InvalidData, match=field):
         await hass.config_entries.options.async_configure(result["flow_id"], user_input)
+
+
+@pytest.mark.usefixtures("netatmo", "clock")
+@pytest.mark.parametrize("options", [{CONF_SCAN_INTERVAL: 10}])
+async def test_options_flow_raises_old_interval(
+    hass: HomeAssistant, config_entry: MockConfigEntry
+) -> None:
+    """An interval saved by an older version below 45 s is offered as 45 s."""
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    result = await hass.config_entries.options.async_init(config_entry.entry_id)
+    defaults = {str(k): k.default() for k in result["data_schema"].schema}
+    assert defaults[CONF_SCAN_INTERVAL] == 45

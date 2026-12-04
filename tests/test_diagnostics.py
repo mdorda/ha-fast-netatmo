@@ -47,7 +47,7 @@ async def test_diagnostics_redact_and_alias(
 
     assert diagnostics["entry"]["unique_id"] == "**REDACTED_USER**"
     assert diagnostics["topology"] == {"homes": 1, "modules": ["NAMain", "NAModule1"]}
-    assert diagnostics["coordinator"]["effective_interval"] == 30
+    assert diagnostics["coordinator"]["effective_interval"] == 45
     assert diagnostics["coordinator"]["last_error"]["code"] == 26
 
     home = diagnostics["raw"]["homesdata"]["body"]["homes"][0]

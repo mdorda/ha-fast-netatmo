@@ -34,6 +34,7 @@ from .const import (
     DOMAIN,
     ERROR_PENALTY,
     MAX_RETRY_AFTER,
+    MIN_SCAN_INTERVAL,
     RATE_LIMIT_DELAY,
     RATE_LIMIT_PER_HOUR,
     SECONDS_PER_HOME,
@@ -90,8 +91,11 @@ class FastNetatmoData:
 
 
 def effective_interval(scan_interval: int, n_homes: int) -> int:
-    """Return the polling interval that keeps /homestatus within the budget."""
-    return max(scan_interval, SECONDS_PER_HOME * n_homes)
+    """Return the polling interval that keeps /homestatus within the budget.
+
+    Options saved by older versions may be below the current minimum.
+    """
+    return max(scan_interval, MIN_SCAN_INTERVAL, SECONDS_PER_HOME * n_homes)
 
 
 class FastNetatmoCoordinator(DataUpdateCoordinator[FastNetatmoData]):
@@ -113,7 +117,7 @@ class FastNetatmoCoordinator(DataUpdateCoordinator[FastNetatmoData]):
         self.base_interval = effective_interval(scan_interval, len(topology.homes))
         if self.base_interval != scan_interval:
             _LOGGER.info(
-                "Polling every %ss instead of %ss to stay within the API limit for %s homes",
+                "Polling every %ss instead of %ss to stay within the API limit (%s homes)",
                 self.base_interval,
                 scan_interval,
                 len(topology.homes),

@@ -46,7 +46,7 @@
           "auto_reload": "Znovu načíst při změně modulů"
         },
         "data_description": {
-          "scan_interval": "Jak často číst aktuální hodnoty (10–600 s). Hlavní stanice posílá data každých pár sekund, ale CO₂ se mění jen jednou za 10–40 s. Pod 30 s spotřebuje integrace víc z limitu Netatmo 500 volání za hodinu. Tento limit může být sdílený s dalšími integracemi a aplikacemi, které používají stejný účet Netatmo, proto ho při jejich používání hlídejte.",
+          "scan_interval": "Jak často číst aktuální hodnoty (45–600 s). 45 s je nejkratší interval, který se vejde do limitu Netatmo 100 volání za hodinu, platného od března 2027. Tento limit může být sdílený s dalšími integracemi a aplikacemi, které používají stejný účet Netatmo, proto při jejich používání interval prodlužte.",
           "grace_period": "Jak dlouho si senzory drží poslední hodnotu, když Netatmo neodpovídá (0–60 min). Při 0 jsou nedostupné hned po prvním neúspěšném volání.",
           "auto_reload": "Automaticky znovu načíst integraci, když do stanice přidáte modul nebo ho odeberete."
         }

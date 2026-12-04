@@ -65,8 +65,8 @@ def set_temperature(netatmo: FakeNetatmo, value: float) -> None:
 
 
 async def test_default_interval(init_integration: MockConfigEntry) -> None:
-    """The default interval is 30 s."""
-    assert interval(init_integration) == 30
+    """The default interval is 45 s."""
+    assert interval(init_integration) == 45
 
 
 async def test_values_update(
@@ -78,13 +78,29 @@ async def test_values_update(
     assert hass.states.get(TEMPERATURE).state == "24.2"
 
 
-@pytest.mark.parametrize("options", [{CONF_SCAN_INTERVAL: 10}])
+@pytest.mark.parametrize("options", [{CONF_SCAN_INTERVAL: 120}])
 async def test_configured_interval(init_integration: MockConfigEntry) -> None:
     """The interval comes from the options."""
-    assert interval(init_integration) == 10
+    assert interval(init_integration) == 120
 
 
 @pytest.mark.parametrize("options", [{CONF_SCAN_INTERVAL: 10}])
+async def test_interval_below_minimum(
+    hass: HomeAssistant,
+    setup_credentials: None,
+    netatmo: FakeNetatmo,
+    clock: Clock,
+    config_entry: MockConfigEntry,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """An interval saved by an older version below 45 s polls every 45 s."""
+    await setup_integration(hass, config_entry)
+    assert config_entry.options[CONF_SCAN_INTERVAL] == 10
+    assert interval(config_entry) == 45
+    assert "Polling every 45s instead of 10s" in caplog.text
+
+
+@pytest.mark.parametrize("options", [{CONF_SCAN_INTERVAL: 60}])
 async def test_interval_scales_with_homes(
     hass: HomeAssistant,
     setup_credentials: None,
@@ -93,12 +109,12 @@ async def test_interval_scales_with_homes(
     config_entry: MockConfigEntry,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Two homes need at least 20 s; a home without a station is not polled."""
+    """Two homes need at least 90 s; a home without a station is not polled."""
     netatmo.second_home()
     await setup_integration(hass, config_entry)
 
-    assert interval(config_entry) == 20
-    assert "Polling every 20s instead of 10s" in caplog.text
+    assert interval(config_entry) == 90
+    assert "Polling every 90s instead of 60s" in caplog.text
     assert [d["home_id"] for e, d in netatmo.requests if e == "homestatus"] == [
         HOME_ID,
         HOME_2_ID,
@@ -128,13 +144,13 @@ async def test_error_backs_off_and_keeps_values(
     netatmo.queue("homestatus", failure)  # type: ignore[arg-type]
     await refresh(hass, init_integration)
 
-    assert interval(init_integration) == 60
+    assert interval(init_integration) == 90
     assert hass.states.get(TEMPERATURE).state == "23.6"
     assert coordinator_of(init_integration).last_update_success
 
     set_temperature(netatmo, 24.0)
     await refresh(hass, init_integration)
-    assert interval(init_integration) == 30
+    assert interval(init_integration) == 45
     assert hass.states.get(TEMPERATURE).state == "24.0"
 
 
@@ -150,8 +166,8 @@ async def test_repeated_errors_do_not_escalate(
     with caplog.at_level(logging.DEBUG, logger="custom_components.fast_netatmo"):
         for _ in range(3):
             await refresh(hass, init_integration)
-            assert interval(init_integration) == 60
-            clock.tick(60)
+            assert interval(init_integration) == 90
+            clock.tick(90)
 
     warnings = [
         r for r in caplog.records if "Updating Netatmo data failed" in r.message
@@ -169,7 +185,7 @@ async def test_repeated_errors_do_not_escalate(
 
 @pytest.mark.parametrize(
     ("retry_after", "expected"),
-    [("300", 300), ("5", 60), ("99999", 3600), ("soon", 60)],
+    [("300", 300), ("5", 90), ("99999", 3600), ("soon", 90)],
 )
 async def test_retry_after(
     hass: HomeAssistant,
@@ -214,7 +230,7 @@ async def test_grace_period_expires(
     clock.tick(2)
     await refresh(hass, init_integration)
     assert hass.states.get(TEMPERATURE).state == STATE_UNAVAILABLE
-    assert interval(init_integration) == 60
+    assert interval(init_integration) == 90
 
     del netatmo.failing["homestatus"]
     await refresh(hass, init_integration)
@@ -253,7 +269,7 @@ async def test_station_error_counts_as_failure(
         await refresh(hass, init_integration)
         await refresh(hass, init_integration)
 
-        assert interval(init_integration) == 60
+        assert interval(init_integration) == 90
         assert hass.states.get(TEMPERATURE).state == "23.6"
         assert hass.states.get(OUTDOOR_TEMPERATURE).state == outdoor
         assert not hass.config_entries.flow.async_progress()
@@ -263,7 +279,7 @@ async def test_station_error_counts_as_failure(
             in caplog.text
         )
         assert (
-            "Updating Netatmo data failed, retrying in 60s: /homestatus reports errors"
+            "Updating Netatmo data failed, retrying in 90s: /homestatus reports errors"
             in caplog.text
         )
 
@@ -273,7 +289,7 @@ async def test_station_error_counts_as_failure(
 
         netatmo.homestatus[HOME_ID] = healthy
         await refresh(hass, init_integration)
-    assert interval(init_integration) == 30
+    assert interval(init_integration) == 45
     assert hass.states.get(TEMPERATURE).state == "23.6"
     assert "Netatmo API is reachable again" in caplog.text
 
@@ -302,7 +318,7 @@ async def test_failed_station_keeps_its_modules(
         clock.tick(299)
         await refresh(hass, config_entry)
         await refresh(hass, config_entry)
-    assert interval(config_entry) == 30
+    assert interval(config_entry) == 90
     assert hass.states.get("sensor.cottage_station_temperature").state == "19.0"
     assert hass.states.get(TEMPERATURE).state == "23.6"
     assert hass.states.get(OUTDOOR_TEMPERATURE).state == outdoor
@@ -347,19 +363,19 @@ async def test_auth_error_starts_reauth(
 async def test_rate_guard(
     hass: HomeAssistant, init_integration: MockConfigEntry, clock: Clock
 ) -> None:
-    """Above 400 own calls per hour, the next poll waits 60 s longer."""
-    coordinator_of(init_integration).api._calls.extend([clock.now] * 400)
+    """Above 90 own calls per hour, the next poll waits 60 s longer."""
+    coordinator_of(init_integration).api._calls.extend([clock.now] * 90)
     await refresh(hass, init_integration)
-    assert interval(init_integration) == 90
+    assert interval(init_integration) == 105
 
 
 async def test_rate_guard_forgets_old_calls(
     hass: HomeAssistant, init_integration: MockConfigEntry, clock: Clock
 ) -> None:
     """Calls older than an hour don't count."""
-    coordinator_of(init_integration).api._calls.extendleft([clock.now - 3601] * 400)
+    coordinator_of(init_integration).api._calls.extendleft([clock.now - 3601] * 90)
     await refresh(hass, init_integration)
-    assert interval(init_integration) == 30
+    assert interval(init_integration) == 45
 
 
 async def test_slow_fetch_every_ten_minutes(
@@ -394,9 +410,9 @@ async def test_slow_fetch_failure_keeps_values(
 
     assert hass.states.get(TEMPERATURE).state == "25.0"
     assert hass.states.get(BATTERY).state == "78"
-    assert interval(init_integration) == 30
+    assert interval(init_integration) == 45
 
-    clock.tick(89)
+    clock.tick(134)
     await refresh(hass, init_integration)
     assert netatmo.calls["getstationsdata"] == 2
     clock.tick(1)
