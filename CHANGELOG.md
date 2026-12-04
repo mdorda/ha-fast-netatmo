@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-04
+
 ### Changed
 
 - The default and the shortest polling interval are now 45 s (before 30 s and 10 s). Netatmo lowers its API limit from 500 to 100 calls per hour on 1 March 2027; at 45 s the integration makes at most 87 calls per hour for one home. An interval below 45 s saved by an older version is raised to 45 s automatically, and the options dialog offers 45 s. With several homes, the interval is at least 45 s per home (before 10 s).
@@ -46,7 +48,8 @@ First release. A separate integration for the Netatmo Smart Weather Station that
 
 - The wind gauge, the rain gauge and additional indoor modules have not been tested on real hardware.
 
-[Unreleased]: https://github.com/mdorda/ha-fast-netatmo/compare/v1.0.2...HEAD
+[Unreleased]: https://github.com/mdorda/ha-fast-netatmo/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/mdorda/ha-fast-netatmo/compare/v1.0.2...v1.1.0
 [1.0.2]: https://github.com/mdorda/ha-fast-netatmo/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/mdorda/ha-fast-netatmo/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/mdorda/ha-fast-netatmo/releases/tag/v1.0.0
