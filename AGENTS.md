@@ -12,7 +12,7 @@ Boundaries. Don't change these without the owner's explicit agreement:
 - **No Python requirements.** `manifest.json` has `"requirements": []`. Don't add pyatmo or anything else: the built-in integration pins pyatmo, and two versions in one environment conflict.
 - **OAuth scope `read_station` only**, with the user's own Netatmo app. No Home Assistant Cloud, no webhooks.
 - **No personal data** in config entry data, title, unique ID, logs at info level or above, diagnostics, test fixtures or anywhere in the repo. No e-mail addresses, real IDs, names or locations.
-- **Minimum Home Assistant 2026.10.** Don't add compatibility code for older versions.
+- **Minimum Home Assistant 2026.11.** Don't add compatibility code for older versions.
 
 ## Layout
 

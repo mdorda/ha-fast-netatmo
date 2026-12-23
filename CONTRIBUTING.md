@@ -22,7 +22,7 @@ uv pip install -r requirements_test.txt
 pre-commit install   # optional: run the checks before every commit
 ```
 
-`requirements_test.txt` pins `pytest-homeassistant-custom-component` to the **minimum** Home Assistant version we support. CI also runs the tests against the latest release.
+`requirements_test.txt` pins [`pytest-homeassistant`](https://github.com/home-assistant/core/tree/dev/packages/pytest-homeassistant), Home Assistant's own test package, to the **minimum** Home Assistant version we support. Its version matches the Home Assistant version it installs. CI also runs the tests against the latest release.
 
 ## Checks
 

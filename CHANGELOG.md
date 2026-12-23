@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-23
+
+### Changed
+
+- Requires Home Assistant 2026.11 or newer (before 2026.10). Install and update it through the Marketplace built into Home Assistant.
+
 ## [1.1.0] - 2026-12-04
 
 ### Changed
@@ -48,7 +54,8 @@ First release. A separate integration for the Netatmo Smart Weather Station that
 
 - The wind gauge, the rain gauge and additional indoor modules have not been tested on real hardware.
 
-[Unreleased]: https://github.com/mdorda/ha-fast-netatmo/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/mdorda/ha-fast-netatmo/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/mdorda/ha-fast-netatmo/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/mdorda/ha-fast-netatmo/compare/v1.0.2...v1.1.0
 [1.0.2]: https://github.com/mdorda/ha-fast-netatmo/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/mdorda/ha-fast-netatmo/compare/v1.0.0...v1.0.1

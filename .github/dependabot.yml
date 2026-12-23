@@ -12,4 +12,4 @@ updates:
     ignore:
       # Pinned on purpose: it fixes the minimum supported Home Assistant version.
       # CI also tests against the latest release.
-      - dependency-name: pytest-homeassistant-custom-component
+      - dependency-name: pytest-homeassistant
