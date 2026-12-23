@@ -3,5 +3,5 @@
 # the newest habluetooth, which the package's autouse bluetooth fixture may not support.
 pytest-homeassistant[bluetooth]==2026.11.0
 pytest-cov==7.1.0
-ruff==0.17.7
+ruff==0.17.8
 mypy==2.4.1
